@@ -118,9 +118,20 @@ class _UIABox:
             return False
 
 
+def _real_pixels() -> None:
+    """Before the first use of UI Automation: it keeps the scaling it started with, and on a 150% screen a click then misses
+    (seen live 2026-12-29). The window does this by itself; scheduled tasks and text mode don't."""
+    try:
+        import ctypes
+        ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+    except Exception:
+        pass
+
+
 def _uia() -> tuple[Any, Any, dict[str, Any]] | None:
     """(automation, WhatsApp window element, pattern interfaces), or None."""
     try:
+        _real_pixels()
         import comtypes.client
         comtypes.client.GetModule("UIAutomationCore.dll")
         from comtypes.gen.UIAutomationClient import (CUIAutomation, IUIAutomation,
@@ -449,12 +460,7 @@ class _UIAWindow:
 def _safe_click(uia: Any, el: Any) -> bool:
     """Left-click the middle of `el`, but only if the element at that screen point is `el`
     itself (or inside it): never click a window that is covering WhatsApp."""
-    import ctypes
     from ctypes import wintypes
-    try:
-        ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))  # match UIA's pixels
-    except Exception:
-        pass
     try:
         r = el.CurrentBoundingRectangle
         x, y = (r.left + r.right) // 2, (r.top + r.bottom) // 2
@@ -676,7 +682,7 @@ def send_to_group(group: str, message: str, send: bool = True, timeout: float = 
         return DRAFT_CONFLICT                                    # someone's unsent text: leave it
     win.bring_to_front()
     wait(in_front, 2.0)
-    if not box.click_into():                     # refuses if another window covers the box
+    if not wait(lambda: box.click_into(), 1.5):  # refuses if another window covers the box
         return NOT_FRONT
     if not wait(lambda: in_front() and target_box(), 2.0):        # keys only go to WhatsApp
         return NOT_FRONT
