@@ -1,0 +1,26 @@
+# Secrets and personal data
+.env
+assistant/config/contacts.yaml
+assistant/config/corrections.yaml
+assistant/config/schedules.yaml
+assistant/config/groups.yaml
+assistant/config/memory.yaml
+assistant/config/conversation.jsonl
+assistant/config/notes.yaml
+assistant/config/tasks.yaml
+assistant/config/*.damaged
+assistant/config/*.new
+assistant/config/routines.yaml
+assistant/config/alerts.yaml
+assistant/config/choices.yaml
+assistant/config/phone.key
+
+# Runtime
+assistant/logs/*
+!assistant/logs/.gitkeep
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

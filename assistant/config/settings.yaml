@@ -1,0 +1,140 @@
+assistant:
+  name: VisionX
+  company: VisionX Intelligence
+  wake_word: Hey VisionX        # used from Phase 5
+
+brain:
+  provider: gemini              # one file per provider in assistant/core/providers/
+  fallback: groq                # used only when Gemini is slow, busy or over its limit (null = none)
+  backup_after: 3               # seconds to wait before asking the fallback as well (its free limit is about one command a minute)
+
+  # --- anthropic provider ---
+  model: claude-haiku-5-5
+  effort: low                   # low = fastest/cheapest routing; raise to medium if it picks wrong skills
+  max_tokens: 2048
+  api_key_env: VISIONX_ANTHROPIC_KEY   # name of the key in .env (never ANTHROPIC_API_KEY)
+
+  # --- groq provider ---
+  groq:
+    # Chosen 2026-11-17 by a 10-command English / Roman Urdu / Urdu test:
+    # gpt-oss-120b 10/10 (median 0.7s); gpt-oss-20b 9/10 (reworded a Roman Urdu message);
+    # llama-3.3-70b-versatile and llama-3.1-8b-instant returned 404 for this key.
+    model: openai/gpt-oss-120b
+    reasoning_effort: low
+    temperature: 0.2
+    max_tokens: 1024
+    api_key_env: GROQ_API_KEY
+
+  # --- gemini provider ---
+  gemini:
+    # Fastest and right on the 2026-12-28 tests: about 0.7 s (3.5-flash-lite 2 s, 3.6-flash 13 s).
+    model: gemini-3.1-flash-lite
+    timeout: 6                  # seconds before the backup answers instead
+    again_after: 1.6            # some calls hang: ask a second time after so many seconds
+    temperature: 0.2
+    max_tokens: 1024
+    api_key_env: GEMINI_API_KEY
+
+live:                           # the natural voice and conversation (Gemini Live), used by the app
+  enabled: true                 # false = the simpler Windows voice, one command at a time
+  model: gemini-4-live          # free; speaks Urdu, Punjabi, English and about 70 more languages
+  # The same voice for single replies when live isn't available. Free limits are per model, so they take turns.
+  backup_models: [gemini-3.8-flash-lite-tts, gemini-3.8-flash-tts, gemini-3.1-flash-tts-preview]
+  voice: Charon                 # men: Charon, Puck, Fenrir, Orus; women: Kore, Aoede, Leda, Zephyr
+  language: Urdu                # spoken until you say something; then it follows your language
+  languages: [en-US, ur-PK, pa-PK]   # what you usually speak: only helps the text on screen
+  follow_seconds: 6             # after an answer you can go on without "Hey VisionX" for this long (0 = never)
+  api_key_env: GEMINI_API_KEY
+
+hotkey: ctrl+alt+space          # hold to talk, release to stop
+
+wake:                           # "Hey VisionX", recognised on this PC by Windows (nothing is sent)
+  enabled: true
+  threshold: 0.2                # 0-1; higher = fewer false starts, more missed calls
+  interrupt: true               # speaking over a reply stops it
+show_timings: true              # print step timings under each command (set false once tuned)
+
+audio:
+  min_seconds: 0.3              # recordings shorter than this are ignored
+  beeps: true                   # short beep on start and stop
+
+stt:
+  provider: gemini              # one file per provider in assistant/interfaces/stt/
+  fallback: groq                # used when Gemini is slow, busy or over its limit
+  backup_after: 2.5             # seconds to wait before asking the fallback as well
+                                # ("local" is offline, but Smart App Control blocks it on this PC)
+  # Language hint for Whisper: null (auto-detect), en, ur. Chosen from the 2026-11-17
+  # stt_script_test (8 real clips): en+prompt and auto+prompt both gave Latin script 8/8;
+  # en+prompt chosen (fixed language, no Hindi switch). Without the prompt: auto gave
+  # Devanagari 2/8 and en translated Roman Urdu into English.
+  language: en
+  # Style + vocabulary hint: nudges Whisper to write Roman Urdu in Latin letters and to know
+  # "VisionX" and app names. Max ~224 tokens. (v2, 2026-11-17: fixed "Paim"->"Time",
+  # "vijanx"->"VisionX", "Huh"->"Haan" on the saved clips.)
+  prompt: "Hey VisionX. Roman Urdu aur English commands: Chrome kholo, YouTube chalao, Calculator kholo, WhatsApp, Gmail. Ali ko message bhejo ke main late hoon. Time kya hua hai? Haan. Ji."
+  retry_language: ur            # if Devanagari comes back, re-transcribe once in Urdu script
+  groq:
+    # large-v3 (not turbo): more accurate on the saved clips ("main" not "mein", "Jii" not "G"),
+    # ~0.1-0.2 s slower. Same free tier.
+    model: whisper-large-v3
+    api_key_env: GROQ_API_KEY
+  gemini:
+    model: gemini-3.1-flash-lite
+    timeout: 6
+    api_key_env: GEMINI_API_KEY
+  local:
+    model: small                # faster-whisper size; chosen after comparing sizes
+    compute_type: int8
+    cpu_threads: 8              # fastest on the i5-1235U in the benchmark
+    preload: true               # load in the background at start so fallback is ready
+
+whatsapp:
+  # true: after your yes, VisionX presses Enter in WhatsApp, but only when WhatsApp is in front
+  # and its message box holds exactly your message (an old draft there blocks sending), and it
+  # only says "sent" once the box is empty. false: it only types the message.
+  auto_send: true
+  window_timeout: 10            # seconds to wait for WhatsApp and the typed message
+
+scheduler:
+  # Scheduled tasks live in config/schedules.yaml (git-ignored) and in Windows Task Scheduler
+  # under the "VisionX" folder. Missed runs (PC off/asleep) run as soon as the PC is back on.
+  announce: true                # speak a one-line result when a scheduled task runs
+  whatsapp_timeout: 30          # seconds; WhatsApp may need to start up for a scheduled send
+
+weather:                        # MET Norway, free for any use
+  city: null                    # your city, if you haven't told VisionX ("mera sheher Lahore hai")
+  country: PK                   # when two cities share a name, the one in this country is meant
+  contact: ""                   # website or email MET Norway can reach; add one before selling
+
+company:                        # speaking first
+  day_at_start: true            # the day (weather, plans, tasks) at the first start of each day
+  check_in_minutes: 0           # after so many quiet minutes, ask about the to-do list (0 = never)
+
+coding:                         # the coding helper; tried 2026-12-29: 3.8-flash wrote the best pages in 35 s, 3.5-flash-lite decent ones in 7 s
+  models: [gemini-3.8-flash, gemini-3.5-flash-lite]   # the second one answers when the first is busy or over its limit
+  timeout: 120
+
+alerts:                         # what VisionX tells you by itself; the list is in config/alerts.yaml
+  quiet_hours: "23:00-07:00"    # then alerts are only shown, not spoken (null = always speak)
+  currency: PKR                 # when you don't say which currency a rate is in
+
+web:                            # web answers; roughly 3,000-5,000 of the 200,000 free tokens a day each
+  model: openai/gpt-oss-20b     # not the brain's model: free limits are per model
+  research_model: openai/gpt-oss-120b   # written reports; about 20,000 of its own 200,000 free tokens each
+
+files:                          # the only folders VisionX may look in or change
+  folders: [Desktop, Documents, Downloads, Pictures]   # or full paths
+
+vision:                         # questions about files, the screen and the camera
+  model: gemini-3.1-flash-lite
+
+youtube:                        # video summaries
+  model: gemini-3.1-flash-lite
+
+chrome:
+  user_data_dir: "%LOCALAPPDATA%\\Google\\Chrome\\User Data"   # where Chrome keeps profiles
+
+tts:
+  engine: pyttsx3               # Windows built-in voices (local, free)
+  voice: Zira                   # part of a voice name: Zira or David
+  rate: 185                     # words per minute

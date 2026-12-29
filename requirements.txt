@@ -1,0 +1,34 @@
+anthropic==2.9.0
+python-dotenv==1.2.4
+PyYAML==6.0.3
+pytest==9.2.0
+groq==1.7.0
+# Gemini (brain and speech backup) is called over plain HTTPS
+httpx==0.28.1
+# Gemini Live, the natural voice, needs a WebSocket connection
+websockets==17.4
+# Draws the QR code for the phone page (BSD, pure Python)
+segno==1.6.6
+# Time zones for weather in other cities (Windows has no built-in list Python can read)
+tzdata==2026.6
+# Pictures: screen questions, reading photos; av takes the camera picture
+pillow==13.0.0
+av==19.0.2
+
+# Phase 3: voice
+# The window and tray icon (LGPL)
+PySide6-Essentials==6.12.1
+# The video player: sound and video files, and YouTube through Windows' own WebView2 (LGPL)
+PySide6-Addons==6.12.1
+sounddevice==0.5.6
+numpy==2.5.5
+pynput==1.8.2
+pyttsx3==2.99
+# UI Automation (reads WhatsApp's message box to verify auto-send)
+comtypes==1.5.0
+# Windows, installed apps, brightness (PC control skills)
+pywin32==312
+faster-whisper==1.2.1
+# Pinned: Smart App Control blocks ctranslate2 4.9.0's DLL on this PC; 4.8.5 is allowed.
+ctranslate2==4.8.5
+# Needs the Microsoft Visual C++ Redistributable 2015+ (x64), installed via winget.
